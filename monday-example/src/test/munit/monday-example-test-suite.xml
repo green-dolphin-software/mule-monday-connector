@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+  <munit:config name="monday-example-test-suite.xml"/>
+
+  <!-- REAL runs: need GD_MONDAY_TOKEN in the environment. -->
+  <munit:test name="get-me-returns-the-token-user-from-real-monday">
+    <munit:execution>
+      <flow-ref name="meFlow"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[payload.me.id != null]" is="#[MunitTools::equalTo(true)]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="list-boards-returns-an-array-from-real-monday">
+    <munit:execution>
+      <flow-ref name="listBoardsFlow"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[payload.boards is Array]" is="#[MunitTools::equalTo(true)]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="invalid-item-id-raises-MONDAY-CLIENT" expectedErrorType="MONDAY:CLIENT">
+    <munit:execution>
+      <flow-ref name="invalidIdFlow"/>
+    </munit:execution>
+  </munit:test>
+</mule>

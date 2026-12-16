@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:monday="http://www.mulesoft.org/schema/mule/monday"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/monday http://www.mulesoft.org/schema/mule/monday/current/mule-monday.xsd">
+
+  <!-- The key comes from an environment variable (or secure properties in a real app). Never commit it. -->
+  <monday:config name="Monday_Config">
+    <monday:api-token-connection apiToken="${GD_MONDAY_TOKEN}"/>
+  </monday:config>
+
+  <flow name="meFlow">
+    <monday:get-me config-ref="Monday_Config"/>
+  </flow>
+
+  <flow name="listBoardsFlow">
+    <monday:list-boards config-ref="Monday_Config" limit="5"/>
+  </flow>
+
+  <flow name="invalidIdFlow">
+    <monday:get-item config-ref="Monday_Config" itemId="12a"/>
+  </flow>
+</mule>
