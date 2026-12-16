@@ -8,12 +8,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -44,6 +47,7 @@ public class MondayClient {
     private final String url;
     private final String authorization;
     private final String apiVersion;
+    private Duration callTimeout = Duration.ofSeconds(60);
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     public MondayClient(String baseUrl, String token) {
@@ -60,6 +64,12 @@ public class MondayClient {
         this.url = b;
         String t = checkToken(token);
         this.authorization = t;
+    }
+
+    /** @param callTimeout limit for one call, including reading the reply body */
+    MondayClient(String baseUrl, String token, Duration callTimeout) {
+        this(baseUrl, token);
+        this.callTimeout = callTimeout;
     }
 
     static String checkToken(String t) {
@@ -198,14 +208,22 @@ public class MondayClient {
         if (variables != null) body.set("variables", variables);
         HttpResponse<String> resp;
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60))
+            HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(callTimeout)
                     .header("Authorization", authorization).header("API-Version", this.apiVersion).header("Content-Type", "application/json").header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(body))).build();
-            resp = http.send(req, HttpResponse.BodyHandlers.ofString());
+            // The request timeout stops counting once headers arrive, so the whole call, body included, is limited here.
+            CompletableFuture<HttpResponse<String>> call = http.sendAsync(req, HttpResponse.BodyHandlers.ofString());
+            try {
+                resp = call.get(callTimeout.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (TimeoutException | InterruptedException e) {
+                call.cancel(true);
+                if (e instanceof InterruptedException) throw (InterruptedException) e;
+                throw new MondayException(MondayException.Kind.IO, -1, "Monday request timed out");
+            }
         } catch (IllegalArgumentException | JsonProcessingException e) {
             throw new MondayException(MondayException.Kind.CLIENT, 0, "Monday request could not be built");
-        } catch (IOException e) {
-            throw new MondayException(MondayException.Kind.IO, -1, "Monday request failed: " + e.getClass().getSimpleName());
+        } catch (ExecutionException e) {
+            throw new MondayException(MondayException.Kind.IO, -1, "Monday request failed: " + e.getCause().getClass().getSimpleName());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new MondayException(MondayException.Kind.IO, -1, "Monday request interrupted");

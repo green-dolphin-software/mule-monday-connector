@@ -44,26 +44,28 @@ Connection `monday:api-token-connection`: your monday.com API token and an optio
 
 ## Install
 
-Download `mule-monday-connector-0.1.0-mule-plugin.jar` and `mule-monday-connector-0.1.0.pom` from the release (the client code is packed inside the jar):
+Download `mule-monday-connector-0.1.1-mule-plugin.jar` and `mule-monday-connector-0.1.1.pom` from the release (the client code is packed inside the jar):
 
 ```
-mvn install:install-file -Dfile=mule-monday-connector-0.1.0-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.0.pom -Dclassifier=mule-plugin -Dpackaging=jar
+mvn install:install-file -Dfile=mule-monday-connector-0.1.1-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.1.pom -Dclassifier=mule-plugin -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
   <groupId>ai.greendolphin.connectors</groupId>
   <artifactId>mule-monday-connector</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
   <classifier>mule-plugin</classifier>
 </dependency>
 ```
+
+**Time limit:** each call is limited to 60 seconds, including reading the reply, and then fails with `MONDAY:CONNECTIVITY`. A create, update, archive, delete or other mutation that times out may still have been made.
 
 The connector's parent is not in Maven Central: add `https://repository.mulesoft.org/releases/` as a repository and as a plugin repository in your Maven `settings.xml`.
 
 ## How it was tested
 
-- 12 unit tests on a local mock server (token and API version headers, rate, daily and concurrency limits, variables, id and input validation, page size, error mapping without leaks in both of monday.com's error shapes, bad tokens and base URLs, numbers unchanged in requests and replies).
+- 13 unit tests on a local mock server (a reply that stalls halfway, token and API version headers, rate, daily and concurrency limits, variables, id and input validation, page size, error mapping without leaks in both of monday.com's error shapes, bad tokens and base URLs, numbers unchanged in requests and replies).
 - 2 live tests of the client against a real monday.com account: on a temporary board, create 5 items with a column value each, read all 5 and their values back across pages, then update, comment on, archive and delete items; and a bad token giving an auth error. The board is deleted afterwards.
 - 4 MUnit tests in a real Mule 4.6 runtime, run from an empty Maven folder with only the two release files installed: `get-me`, `list-boards`, and `create-item` + `update-item` + `add-update` on a temporary board against the real account, plus a bad item id raising `MONDAY:CLIENT`.
 

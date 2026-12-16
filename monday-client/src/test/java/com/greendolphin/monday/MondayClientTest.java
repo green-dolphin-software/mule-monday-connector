@@ -24,6 +24,36 @@ class MondayClientTest {
     volatile int status = 200;
     volatile String reply = "{\"data\":{\"viewer\":{\"id\":\"u1\"}}}";
 
+    @org.junit.jupiter.api.Test
+    void aReplyThatStallsInTheBodyTimesOut() throws Exception {
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        com.sun.net.httpserver.HttpServer stalled = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        stalled.createContext("/", ex -> {
+            ex.getRequestBody().readAllBytes();
+            ex.sendResponseHeaders(200, 1000);
+            ex.getResponseBody().write("{".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            ex.getResponseBody().flush();
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            ex.close();
+        });
+        stalled.start();
+        try {
+            MondayClient c = new MondayClient("http://127.0.0.1:" + stalled.getAddress().getPort(), "stall-test-key", java.time.Duration.ofSeconds(2));
+            MondayException e = org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(15), () ->
+                    org.junit.jupiter.api.Assertions.assertThrows(MondayException.class, () -> c.me()));
+            org.junit.jupiter.api.Assertions.assertEquals(MondayException.Kind.IO, e.kind());
+            org.junit.jupiter.api.Assertions.assertNull(e.getCause());
+            org.junit.jupiter.api.Assertions.assertTrue(e.getMessage().contains("timed out"));
+        } finally {
+            release.countDown();
+            stalled.stop(0);
+        }
+    }
+
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
