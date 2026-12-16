@@ -4,7 +4,7 @@
 
 A free Mule 4 connector module for the monday.com GraphQL API: boards, items, column values, updates and any other query, by Green Dolphin Software.
 
-For Mule 4.6 or later (Java 17). Not affiliated with or endorsed by monday.com or MuleSoft. When I searched Exchange for "monday" and "monday.com" by name on 2026-12-15, I found no connector.
+For Mule 4.6 or later (Java 17). Not affiliated with or endorsed by monday.com or MuleSoft. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
 
 ## Operations
 
