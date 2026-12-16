@@ -31,6 +31,11 @@ public class MondayClient {
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .setNodeFactory(JsonNodeFactory.withExactBigDecimals(true));
 
+    /** Replies are read with exact decimals, so numbers go back to the caller as monday.com sent them. */
+    private static final ObjectMapper REPLY = new ObjectMapper()
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+            .setNodeFactory(JsonNodeFactory.withExactBigDecimals(true));
+
     static final String ITEM_FIELDS = "id name state created_at updated_at board { id } column_values { id type text value }";
 
     private final String url;
@@ -195,12 +200,18 @@ public class MondayClient {
         }
         int s = resp.statusCode();
         JsonNode root = null;
-        try { root = new ObjectMapper().readTree(resp.body()); } catch (Exception ignored) { /* not JSON */ }
+        try { root = REPLY.readTree(resp.body()); } catch (Exception ignored) { /* not JSON */ }
         String code = null;
         if (root != null && root.path("errors").isArray() && root.path("errors").size() > 0) {
             String c = root.path("errors").get(0).path("extensions").path("code").asText(null);
             if (c == null) c = root.path("errors").get(0).path("extensions").path("error_code").asText(null);
             if (c != null && c.matches("[A-Za-z_]{1,60}")) code = c.toUpperCase(Locale.ROOT);
+        }
+        boolean topLevelError = root != null && root.hasNonNull("error_code");
+        if (topLevelError && code == null) {
+            // Older monday.com error shape: {"error_code": "...", "error_message": "..."}. Only the code is kept.
+            String c = root.path("error_code").asText("");
+            code = c.matches("[A-Za-z_]{1,60}") ? c.toUpperCase(Locale.ROOT) : "UNKNOWN";
         }
         if (s == 429 || (code != null && (code.contains("RATE_LIMIT") || code.contains("COMPLEXITY") || code.contains("BUDGET_EXHAUSTED")))) throw new MondayException(MondayException.Kind.RATE_LIMIT, s, "Monday rate limit reached (HTTP " + s + ")", code);
         if (s == 401 || s == 403 || (code != null && (code.contains("AUTHENTICATED") || code.contains("AUTHENTICATION") || code.contains("UNAUTHORIZED") || code.contains("FORBIDDEN")))) {

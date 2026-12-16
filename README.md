@@ -56,7 +56,7 @@ The connector's parent is not in Maven Central: add `https://repository.mulesoft
 
 ## How it was tested
 
-- 8 unit tests on a local mock server (token header, variables, id and input validation, page size, error mapping without leaks, bad tokens and base URLs, numbers).
+- 10 unit tests on a local mock server (token header, variables, id and input validation, page size, error mapping without leaks in both of monday.com's error shapes, bad tokens and base URLs, numbers unchanged in requests and replies).
 - 2 live tests of the client against a real monday.com account: on a temporary board, create 5 items with a column value each, read all 5 and their values back across pages, then update, comment on, archive and delete items; and a bad token giving an auth error. The board is deleted afterwards.
 - 3 MUnit tests in a real Mule 4.6 runtime, run from an empty Maven folder with only the two release files installed: `get-me` and `list-boards` against the real account, and a bad item id raising `MONDAY:CLIENT`.
 

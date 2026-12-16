@@ -127,4 +127,25 @@ class MondayClientTest {
         client().graphql("mutation($v: Float) { x(v: $v) }", "{\"v\":12345678901234567.89}");
         assertTrue(seen.get(0).contains("12345678901234567.89"), seen.get(0));
     }
+
+    @Test
+    void numbersInTheReplyComeBackUnchanged() {
+        reply = "{\"data\":{\"x\":12345678901234567.89,\"y\":1e400}}";
+        String out = client().graphql("{ x y }", null);
+        assertTrue(out.contains("12345678901234567.89"), out);
+        assertFalse(out.contains("Infinity"), out);
+    }
+
+    @Test
+    void topLevelErrorCodeRepliesAreMappedWithoutMessageText() {
+        Object[][] cases = {{"UserUnauthorizedException", MondayException.Kind.AUTH},
+                {"ComplexityException", MondayException.Kind.RATE_LIMIT},
+                {"InvalidColumnIdException", MondayException.Kind.CLIENT}};
+        for (Object[] cs : cases) {
+            reply = "{\"error_code\":\"" + cs[0] + "\",\"error_message\":\"must-not-leak\"}";
+            MondayException e = assertThrows(MondayException.class, () -> client().me());
+            assertEquals(cs[1], e.kind(), reply);
+            assertFalse(e.getMessage().contains("must-not-leak"));
+        }
+    }
 }
