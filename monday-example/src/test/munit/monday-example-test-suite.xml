@@ -27,6 +27,16 @@
     </munit:validation>
   </munit:test>
 
+  <munit:test name="create-update-and-comment-on-an-item-in-real-monday">
+    <munit:execution>
+      <flow-ref name="writeRoundTripFlow"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[payload.text]" is="#[MunitTools::equalTo('second')]"/>
+      <munit-tools:assert-that expression="#[payload.commented]" is="#[MunitTools::equalTo(true)]"/>
+    </munit:validation>
+  </munit:test>
+
   <munit:test name="invalid-item-id-raises-MONDAY-CLIENT" expectedErrorType="MONDAY:CLIENT">
     <munit:execution>
       <flow-ref name="invalidIdFlow"/>

@@ -1,5 +1,7 @@
 # monday.com for Mule 4
 
+<img src="assets/icon.svg" alt="" width="96">
+
 A free Mule 4 connector module for the monday.com GraphQL API: boards, items, column values, updates and any other query, by Green Dolphin Software.
 
 For Mule 4.6 or later (Java 17). Not affiliated with or endorsed by monday.com or MuleSoft. When I searched Exchange for "monday" and "monday.com" by name on 2026-12-15, I found no connector.
@@ -22,7 +24,7 @@ For Mule 4.6 or later (Java 17). Not affiliated with or endorsed by monday.com o
 
 The named operations send your values as GraphQL variables, never spliced into the query text. `monday:run-graphql` sends the query exactly as you write it: do not build that text from untrusted input, put values in `variables`.
 
-Connection `monday:api-token-connection`: your monday.com API token and an optional base URL (https only, http for localhost). Typed errors: `MONDAY:AUTH`, `RATE_LIMIT`, `CLIENT`, `SERVER`, `CONNECTIVITY`. Error messages never contain the token, item or board ids, or monday.com's message text, only the HTTP status and, where there is one, monday.com's error code. Requests are not retried.
+Connection `monday:api-token-connection`: your monday.com API token and an optional base URL (https only, http for localhost). Every call sends a fixed `API-Version` header, `2026-10` unless you set `apiVersion` on the connection. Typed errors: `MONDAY:AUTH`, `RATE_LIMIT`, `CLIENT`, `SERVER`, `CONNECTIVITY`. Error messages never contain the token, item or board ids, or monday.com's message text, only the HTTP status and, where there is one, monday.com's error code. Requests are not retried.
 
 ```xml
 <monday:config name="Monday_Config">
@@ -34,6 +36,11 @@ Connection `monday:api-token-connection`: your monday.com API token and an optio
       columnValues="#[write({text: 'From Mule'}, 'application/json')]"/>
 </flow>
 ```
+
+## Good to know
+
+- `get-item` with an id that does not exist returns `{"items":[]}`, not an error. Check for an empty array.
+- The item operations return each column's `text` and `value`. Not every column type supports these: dependency columns, for example, always return null for both. Read those columns with `monday:run-graphql` and the column type's own fields.
 
 ## Install
 
@@ -56,9 +63,9 @@ The connector's parent is not in Maven Central: add `https://repository.mulesoft
 
 ## How it was tested
 
-- 10 unit tests on a local mock server (token header, variables, id and input validation, page size, error mapping without leaks in both of monday.com's error shapes, bad tokens and base URLs, numbers unchanged in requests and replies).
+- 12 unit tests on a local mock server (token and API version headers, rate, daily and concurrency limits, variables, id and input validation, page size, error mapping without leaks in both of monday.com's error shapes, bad tokens and base URLs, numbers unchanged in requests and replies).
 - 2 live tests of the client against a real monday.com account: on a temporary board, create 5 items with a column value each, read all 5 and their values back across pages, then update, comment on, archive and delete items; and a bad token giving an auth error. The board is deleted afterwards.
-- 3 MUnit tests in a real Mule 4.6 runtime, run from an empty Maven folder with only the two release files installed: `get-me` and `list-boards` against the real account, and a bad item id raising `MONDAY:CLIENT`.
+- 4 MUnit tests in a real Mule 4.6 runtime, run from an empty Maven folder with only the two release files installed: `get-me`, `list-boards`, and `create-item` + `update-item` + `add-update` on a temporary board against the real account, plus a bad item id raising `MONDAY:CLIENT`.
 
 ```
 mvn -f monday-client/pom.xml install

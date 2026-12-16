@@ -25,10 +25,15 @@ public class MondayConnectionProvider implements CachedConnectionProvider<Monday
     @Optional(defaultValue = "https://api.monday.com/v2")
     private String baseUrl;
 
+    @Parameter
+    @Optional(defaultValue = "2026-10")
+    @DisplayName("API version")
+    private String apiVersion;
+
     @Override
     public MondayConnection connect() throws ConnectionException {
         try {
-            return new MondayConnection(new MondayClient(baseUrl, apiToken));
+            return new MondayConnection(new MondayClient(baseUrl, apiToken, apiVersion));
         } catch (MondayException e) {
             throw new ConnectionException(e.getMessage());
         }

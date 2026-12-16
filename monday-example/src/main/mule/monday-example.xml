@@ -17,6 +17,36 @@
     <monday:list-boards config-ref="Monday_Config" limit="5"/>
   </flow>
 
+  <!-- Creates a temporary board, writes to an item three ways, reads it back and deletes the board (also on failure). -->
+  <flow name="writeRoundTripFlow">
+    <monday:run-graphql config-ref="Monday_Config" query='mutation { create_board(board_name: "GD Mule MUnit test (temporary)", board_kind: public, empty: true) { id } }'/>
+    <set-variable variableName="board" value="#[payload.create_board.id]"/>
+    <try>
+      <monday:run-graphql config-ref="Monday_Config"
+          query='mutation($b: ID!) { create_column(board_id: $b, title: "Note", column_type: text) { id } }'
+          variables="#[write({b: vars.board}, 'application/json')]"/>
+      <set-variable variableName="col" value="#[payload.create_column.id]"/>
+      <monday:create-item config-ref="Monday_Config" boardId="#[vars.board]" name="munit record"
+          columnValues="#[write({(vars.col): 'first'}, 'application/json')]"/>
+      <set-variable variableName="item" value="#[payload.create_item.id]"/>
+      <monday:update-item config-ref="Monday_Config" boardId="#[vars.board]" itemId="#[vars.item]"
+          columnValues="#[write({(vars.col): 'second'}, 'application/json')]"/>
+      <monday:add-update config-ref="Monday_Config" itemId="#[vars.item]" body="posted from MUnit"/>
+      <set-variable variableName="update" value="#[payload.create_update.id]"/>
+      <monday:get-item config-ref="Monday_Config" itemId="#[vars.item]"/>
+      <set-variable variableName="result" value="#[{text: (payload.items[0].column_values filter ($.id == vars.col))[0].text, commented: vars.update != null}]"/>
+      <error-handler>
+        <on-error-propagate>
+          <monday:run-graphql config-ref="Monday_Config" query='mutation($b: ID!) { delete_board(board_id: $b) { id } }'
+              variables="#[write({b: vars.board}, 'application/json')]"/>
+        </on-error-propagate>
+      </error-handler>
+    </try>
+    <monday:run-graphql config-ref="Monday_Config" query='mutation($b: ID!) { delete_board(board_id: $b) { id } }'
+        variables="#[write({b: vars.board}, 'application/json')]"/>
+    <set-payload value="#[vars.result]"/>
+  </flow>
+
   <flow name="invalidIdFlow">
     <monday:get-item config-ref="Monday_Config" itemId="12a"/>
   </flow>

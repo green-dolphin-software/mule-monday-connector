@@ -24,6 +24,9 @@ import java.util.regex.Pattern;
  */
 public class MondayClient {
     public static final String DEFAULT_BASE_URL = "https://api.monday.com/v2";
+    /** monday.com API version sent on every call unless another one is configured. */
+    public static final String DEFAULT_API_VERSION = "2026-10";
+    private static final Pattern API_VERSION = Pattern.compile("[0-9]{4}-(01|04|07|10)");
     private static final Pattern ID = Pattern.compile("[0-9]{1,20}");
     private static final ObjectMapper MAPPER = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
@@ -40,9 +43,18 @@ public class MondayClient {
 
     private final String url;
     private final String authorization;
+    private final String apiVersion;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     public MondayClient(String baseUrl, String token) {
+        this(baseUrl, token, null);
+    }
+
+    /** @param apiVersion monday.com API version such as 2026-10; null or blank means {@link #DEFAULT_API_VERSION}. */
+    public MondayClient(String baseUrl, String token, String apiVersion) {
+        String version = apiVersion == null || apiVersion.isBlank() ? DEFAULT_API_VERSION : apiVersion.strip();
+        if (!API_VERSION.matcher(version).matches()) throw bad("API version must look like 2026-10 (month 01, 04, 07 or 10)");
+        this.apiVersion = version;
         String b = baseUrl == null || baseUrl.isBlank() ? DEFAULT_BASE_URL : baseUrl.strip();
         checkBaseUrl(b);
         this.url = b;
@@ -187,7 +199,7 @@ public class MondayClient {
         HttpResponse<String> resp;
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60))
-                    .header("Authorization", authorization).header("Content-Type", "application/json").header("Accept", "application/json")
+                    .header("Authorization", authorization).header("API-Version", this.apiVersion).header("Content-Type", "application/json").header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(body))).build();
             resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         } catch (IllegalArgumentException | JsonProcessingException e) {
@@ -213,7 +225,7 @@ public class MondayClient {
             String c = root.path("error_code").asText("");
             code = c.matches("[A-Za-z_]{1,60}") ? c.toUpperCase(Locale.ROOT) : "UNKNOWN";
         }
-        if (s == 429 || (code != null && (code.contains("RATE_LIMIT") || code.contains("COMPLEXITY") || code.contains("BUDGET_EXHAUSTED")))) throw new MondayException(MondayException.Kind.RATE_LIMIT, s, "Monday rate limit reached (HTTP " + s + ")", code);
+        if (s == 429 || (code != null && (code.contains("RATE_LIMIT") || code.contains("COMPLEXITY") || code.contains("BUDGET_EXHAUSTED") || code.contains("DAILY_LIMIT") || code.contains("CONCURRENCY")))) throw new MondayException(MondayException.Kind.RATE_LIMIT, s, "Monday rate limit reached (HTTP " + s + ")", code);
         if (s == 401 || s == 403 || (code != null && (code.contains("AUTHENTICATED") || code.contains("AUTHENTICATION") || code.contains("UNAUTHORIZED") || code.contains("FORBIDDEN")))) {
             throw new MondayException(MondayException.Kind.AUTH, s, "Monday rejected the credentials (HTTP " + s + ")", code);
         }

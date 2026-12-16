@@ -20,6 +20,7 @@ class MondayClientTest {
     HttpServer server;
     String base;
     final List<String> seen = new ArrayList<>();
+    final List<String> versions = new ArrayList<>();
     volatile int status = 200;
     volatile String reply = "{\"data\":{\"viewer\":{\"id\":\"u1\"}}}";
 
@@ -36,6 +37,7 @@ class MondayClientTest {
 
     void handle(HttpExchange ex) throws IOException {
         String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        versions.add(ex.getRequestHeaders().getFirst("API-Version"));
         seen.add(ex.getRequestMethod() + " " + ex.getRequestURI() + " [" + ex.getRequestHeaders().getFirst("Authorization") + "] " + body);
         byte[] b = reply.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().add("Content-Type", "application/json");
@@ -146,6 +148,27 @@ class MondayClientTest {
             MondayException e = assertThrows(MondayException.class, () -> client().me());
             assertEquals(cs[1], e.kind(), reply);
             assertFalse(e.getMessage().contains("must-not-leak"));
+        }
+    }
+
+    @Test
+    void aFixedApiVersionIsSentAndCanBeChanged() {
+        client().me();
+        new MondayClient(base, KEY, "2027-01").me();
+        assertEquals(List.of("2026-10", "2027-01"), versions);
+        for (String bad : new String[]{"latest", "2026-10\nX: y", "2026-13", "26-10"}) {
+            assertThrows(MondayException.class, () -> new MondayClient(base, KEY, bad), bad);
+        }
+    }
+
+    @Test
+    void dailyLimitAndConcurrencyAreRateLimitsEvenWithHttp200() {
+        for (String code : new String[]{"DAILY_LIMIT_EXCEEDED", "maxConcurrencyExceeded"}) {
+            for (String body : new String[]{"{\"errors\":[{\"message\":\"m\",\"extensions\":{\"code\":\"" + code + "\"}}]}",
+                    "{\"error_code\":\"" + code + "\",\"error_message\":\"m\"}"}) {
+                reply = body;
+                assertEquals(MondayException.Kind.RATE_LIMIT, assertThrows(MondayException.class, () -> client().me()).kind(), body);
+            }
         }
     }
 }
