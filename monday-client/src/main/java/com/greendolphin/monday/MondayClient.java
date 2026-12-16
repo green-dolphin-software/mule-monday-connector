@@ -51,7 +51,7 @@ public class MondayClient {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     public MondayClient(String baseUrl, String token) {
-        this(baseUrl, token, null);
+        this(baseUrl, token, (String) null);
     }
 
     /** @param apiVersion monday.com API version such as 2026-10; null or blank means {@link #DEFAULT_API_VERSION}. */
