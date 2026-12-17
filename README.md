@@ -2,45 +2,16 @@
 
 <img src="assets/icon.svg" alt="" width="96">
 
-A free Mule 4 connector module for the monday.com GraphQL API: boards, items, column values, updates and any other query, by Green Dolphin Software.
+A free Mule 4 connector module for the monday.com GraphQL API: boards, items, column values, updates and any other query.
 
-For Mule 4.6 or later (Java 17). Not affiliated with or endorsed by monday.com or MuleSoft. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
+by Green Dolphin Software
 
-## Operations
+## Overview
 
-| Operation | monday.com call |
-|---|---|
-| `monday:get-me` | `me` (the user the token belongs to) |
-| `monday:list-boards` | `boards(limit, page)` |
-| `monday:list-items` | first `items_page` of a board, up to 500 items, with a `cursor` |
-| `monday:list-next-items` | `next_items_page(cursor)` |
-| `monday:get-item` | `items(ids)` |
-| `monday:create-item` | `create_item` (name, optional column values as a JSON object) |
-| `monday:update-item` | `change_multiple_column_values` |
-| `monday:add-update` | `create_update` (a comment on an item) |
-| `monday:archive-item` | `archive_item` |
-| `monday:delete-item` | `delete_item` |
-| `monday:run-graphql` | any query or mutation, values as a JSON `variables` object |
-
-The named operations send your values as GraphQL variables, never spliced into the query text. `monday:run-graphql` sends the query exactly as you write it: do not build that text from untrusted input, put values in `variables`.
-
-Connection `monday:api-token-connection`: your monday.com API token and an optional base URL (https only, http for localhost). Every call sends a fixed `API-Version` header, `2026-10` unless you set `apiVersion` on the connection. Typed errors: `MONDAY:AUTH`, `RATE_LIMIT`, `CLIENT`, `SERVER`, `CONNECTIVITY`. Error messages never contain the token, item or board ids, or monday.com's message text, only the HTTP status and, where there is one, monday.com's error code. Requests are not retried.
-
-```xml
-<monday:config name="Monday_Config">
-  <monday:api-token-connection apiToken="${secure::monday.token}"/>
-</monday:config>
-
-<flow name="newLead">
-  <monday:create-item config-ref="Monday_Config" boardId="1234567890" name="New lead"
-      columnValues="#[write({text: 'From Mule'}, 'application/json')]"/>
-</flow>
-```
-
-## Good to know
-
-- `get-item` with an id that does not exist returns `{"items":[]}`, not an error. Check for an empty array.
-- The item operations return each column's `text` and `value`. Not every column type supports these: dependency columns, for example, always return null for both. Read those columns with `monday:run-graphql` and the column type's own fields.
+- **What it does:** reads and changes monday.com boards and items from a Mule flow, and runs any other GraphQL query or mutation.
+- **Who it is for:** Mule 4.6 or later (Java 17) developers who need to read or write monday.com data.
+- **What it needs:** a monday.com API token and network access to `https://api.monday.com/v2`.
+- **What it does not do:** it does not retry failed calls, does not page automatically, and has no operations for webhooks, file upload or board creation (use `monday:run-graphql` for those). Not affiliated with or endorsed by monday.com or MuleSoft. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
 
 ## Install
 
@@ -59,11 +30,113 @@ mvn install:install-file -Dfile=mule-monday-connector-0.1.1-mule-plugin.jar -Dpo
 </dependency>
 ```
 
-**Page size:** `list-boards` returns at most 500 boards per call. A higher `limit` is cut down to 500 without an error, so keep asking for the next `page` until one comes back empty.
-
-**Time limit:** each call is limited to 60 seconds, including reading the reply, and then fails with `MONDAY:CONNECTIVITY`. A create, update, archive, delete or other mutation that times out may still have been made.
-
 The connector's parent is not in Maven Central: add `https://repository.mulesoft.org/releases/` as a repository and as a plugin repository in your Maven `settings.xml`.
+
+## Setup
+
+Add a `monday:config` with the connection `monday:api-token-connection`:
+
+| Field | Required | Default | Meaning |
+|---|---|---|---|
+| `apiToken` | yes | none | Your monday.com API token. Sent as is in the `Authorization` header. Printable ASCII only; surrounding spaces are removed. Store it as a secure property. |
+| `baseUrl` | no | `https://api.monday.com/v2` | API endpoint. Must be https (http only for localhost), with no `?`, `#` or user info. |
+| `apiVersion` | no | `2026-10` | Sent as the `API-Version` header on every call. Must look like `2026-10` (year, then month 01, 04, 07 or 10). |
+
+**Where to get the token:** in monday.com, open your profile menu, then Developers (or Administration > Connections > API, depending on your account) and copy your personal API token. The token acts as that user, so the connector can do what that user can do on the boards. The smallest permission set is not stated in this project: we have not confirmed it from source, so give the token's user access only to the boards you need.
+
+When the connection is tested, the connector runs `me` and fails if monday.com rejects the token.
+
+## Operations
+
+All operations return the `data` object of the GraphQL reply as JSON (`application/json`). Ids (board, item) must be digits only, 1 to 20 characters; anything else fails with `MONDAY:CLIENT` before any call is made. Values you pass always travel as GraphQL variables, never spliced into the query text.
+
+### `monday:get-me`
+Inputs: none. Output: the user the token belongs to.
+```json
+{"me":{"id":"12345678","name":"Test User"}}
+```
+
+### `monday:list-boards`
+Inputs: `limit` (integer, optional, default 25, range 1 to 500; a higher value is cut to 500 without an error), `page` (integer, optional, default 1, minimum 1). Keep asking for the next `page` until one comes back empty.
+```json
+{"boards":[{"id":"1234567890","name":"Leads","state":"active"}]}
+```
+
+### `monday:list-items`
+Inputs: `boardId` (required), `limit` (optional, default 25, 1 to 500). Returns the first page of the board's items and a `cursor`.
+```json
+{"boards":[{"items_page":{"cursor":"MSw0NTY...","items":[
+  {"id":"111","name":"New lead","state":"active","created_at":"2026-12-15T10:00:00Z","updated_at":"2026-12-15T10:00:00Z",
+   "board":{"id":"1234567890"},"column_values":[{"id":"text","type":"text","text":"From Mule","value":"\"From Mule\""}]}]}}]}
+```
+The `cursor` is null when there are no more items.
+
+### `monday:list-next-items`
+Inputs: `cursor` (required, from the previous page), `limit` (optional, default 25, 1 to 500). Output: `{"next_items_page":{"cursor":...,"items":[...]}}`, with items in the same shape as above.
+
+### `monday:get-item`
+Inputs: `itemId` (required). Output: `{"items":[{...item...}]}`. An id that does not exist returns `{"items":[]}`, not an error.
+
+### `monday:create-item`
+Inputs: `boardId` (required), `name` (required, not blank), `columnValues` (optional JSON object as text, monday.com's column values format). Output: `{"create_item":{...item...}}`.
+
+### `monday:update-item`
+Inputs: `boardId`, `itemId`, `columnValues` (all required; `columnValues` is a JSON object). Output: `{"change_multiple_column_values":{...item...}}`.
+
+### `monday:add-update`
+Inputs: `itemId` (required), `body` (required, not blank). Posts a comment on the item. Output: `{"create_update":{"id":"987"}}`.
+
+### `monday:archive-item`
+Inputs: `itemId`. Output: `{"archive_item":{"id":"111","state":"archived"}}`.
+
+### `monday:delete-item`
+Inputs: `itemId`. Output: `{"delete_item":{"id":"111","state":"deleted"}}`.
+
+### `monday:run-graphql`
+Inputs: `query` (required, 1 to 20000 characters), `variables` (optional JSON object as text). Sends the query exactly as you write it: do not build that text from untrusted input, put values in `variables`. Output: the `data` object of your query.
+
+Item operations return, for each item, `id name state created_at updated_at`, the `board` id, and each column's `id`, `type`, `text` and `value`. Not every column type supports `text` and `value`: dependency columns, for example, always return null for both. Read those columns with `monday:run-graphql` and the column type's own fields.
+
+## Example
+
+```xml
+<monday:config name="Monday_Config">
+  <monday:api-token-connection apiToken="${secure::monday.token}"/>
+</monday:config>
+
+<flow name="newLead">
+  <monday:create-item config-ref="Monday_Config" boardId="1234567890" name="New lead"
+      columnValues="#[write({text: 'From Mule'}, 'application/json')]"/>
+  <set-variable variableName="itemId" value="#[payload.create_item.id]"/>
+  <monday:add-update config-ref="Monday_Config" itemId="#[vars.itemId]" body="Created from Mule"/>
+</flow>
+```
+
+## Errors and fixes
+
+Errors are raised as `MONDAY:<TYPE>`. Messages contain only the HTTP status and, where there is one, monday.com's error code. They never contain the token, item or board ids, or monday.com's message text.
+
+| Error | Cause | What to do |
+|---|---|---|
+| `MONDAY:AUTH` | HTTP 401 or 403, or an authentication or forbidden error code | Check the token, that it was not revoked, and that its user can see the board or item. |
+| `MONDAY:RATE_LIMIT` | HTTP 429, or a rate, complexity, budget, daily or concurrency limit code | Wait and call again later; send fewer or smaller requests. The connector does not retry. |
+| `MONDAY:CLIENT` | Invalid input (bad id, empty name, body or cursor, column values or variables that are not a JSON object, query over 20000 characters), bad base URL or API version, missing token, or monday.com returned another error (for example an unknown column or item) | Fix the input or the query. The message says which part. |
+| `MONDAY:SERVER` | HTTP 5xx, or a reply with no `data` | Try again later. |
+| `MONDAY:CONNECTIVITY` | Cannot connect, the call failed in transit, or it took longer than 60 seconds | Check the network and the base URL. After a timeout, a mutation may still have been made: check before repeating it. |
+
+## Limits and privacy
+
+- **Time limit:** each call is limited to 60 seconds in total, including reading the reply, then fails with `MONDAY:CONNECTIVITY`. Connecting alone is limited to 10 seconds.
+- **Page size:** `list-boards`, `list-items` and `list-next-items` return at most 500 per call.
+- **Retries:** none.
+- **Rate limits:** set by monday.com for your account and plan; they surface as `MONDAY:RATE_LIMIT`. The connector sends one request per operation.
+- **Privacy:** requests go only to the base URL you configure (default `https://api.monday.com/v2`), with your token. The connector stores nothing and has no telemetry. Numbers in requests and replies are passed on unchanged.
+
+## Versions
+
+- 0.1.1: current release.
+
+Support: https://greendolphin.ai/contact
 
 ## How it was tested
 
