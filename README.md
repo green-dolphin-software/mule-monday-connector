@@ -6,16 +6,18 @@ A free Mule 4 connector module for the monday.com GraphQL API: boards, items, co
 
 by Green Dolphin Software
 
+Page: [greendolphin.ai/plugins/mule-monday](https://greendolphin.ai/plugins/mule-monday)
+
 ## Overview
 
 - **What it does:** reads and changes monday.com boards and items from a Mule flow, and runs any other GraphQL query or mutation.
 - **Who it is for:** Mule 4.6 or later (Java 17) developers who need to read or write monday.com data.
 - **What it needs:** a monday.com API token and network access to `https://api.monday.com/v2`.
-- **What it does not do:** it does not retry failed calls, does not page automatically, and has no operations for webhooks, file upload or board creation (use `monday:run-graphql` for those). Not affiliated with or endorsed by monday.com or MuleSoft. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
+- **What it does not do:** it does not retry failed calls, does not page automatically, and has no operations for webhooks or board creation (use `monday:run-graphql` for those). File upload is not possible with this connector: monday.com's `add_file_to_column` needs a multipart request to its separate file address, and the connector only sends JSON to `v2`. Not affiliated with or endorsed by monday.com or MuleSoft. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
 
 ## Install
 
-Download `mule-monday-connector-0.1.1-mule-plugin.jar` and `mule-monday-connector-0.1.1.pom` from the release (the client code is packed inside the jar):
+Download `mule-monday-connector-0.1.1-mule-plugin.jar` and `mule-monday-connector-0.1.1.pom` from the [release](https://github.com/green-dolphin-software/mule-monday-connector/releases/latest) (the client code is packed inside the jar):
 
 ```
 mvn install:install-file -Dfile=mule-monday-connector-0.1.1-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.1.pom -Dclassifier=mule-plugin -Dpackaging=jar
@@ -42,7 +44,7 @@ Add a `monday:config` with the connection `monday:api-token-connection`:
 | `baseUrl` | no | `https://api.monday.com/v2` | API endpoint. Must be https (http only for localhost), with no `?`, `#` or user info. |
 | `apiVersion` | no | `2026-10` | Sent as the `API-Version` header on every call. Must look like `2026-10` (year, then month 01, 04, 07 or 10). |
 
-**Where to get the token:** in monday.com, open your profile menu, then Developers (or Administration > Connections > API, depending on your account) and copy your personal API token. The token acts as that user, so the connector can do what that user can do on the boards. The smallest permission set is not stated in this project: we have not confirmed it from source, so give the token's user access only to the boards you need.
+**Where to get the token:** in monday.com, click your profile picture, then Developers, then API token, then Show, and copy the token. Admins can also find it under Administration, Connections, Personal API token. A personal token has all scopes and mirrors what its user can do in monday.com, so the connector can do what that user can do on the boards. Give that user access only to the boards you need.
 
 When the connection is tested, the connector runs `me` and fails if monday.com rejects the token.
 
@@ -51,19 +53,19 @@ When the connection is tested, the connector runs `me` and fails if monday.com r
 All operations return the `data` object of the GraphQL reply as JSON (`application/json`). Ids (board, item) must be digits only, 1 to 20 characters; anything else fails with `MONDAY:CLIENT` before any call is made. Values you pass always travel as GraphQL variables, never spliced into the query text.
 
 ### `monday:get-me`
-Inputs: none. Output: the user the token belongs to.
+Inputs: none. Output: the user the token belongs to. Shortened example:
 ```json
 {"me":{"id":"12345678","name":"Test User"}}
 ```
 
 ### `monday:list-boards`
-Inputs: `limit` (integer, optional, default 25, range 1 to 500; a higher value is cut to 500 without an error), `page` (integer, optional, default 1, minimum 1). Keep asking for the next `page` until one comes back empty.
+Inputs: `limit` (integer, optional, default 25, range 1 to 500; a higher value is cut to 500 without an error), `page` (integer, optional, default 1, minimum 1). Keep asking for the next `page` until one comes back empty. Shortened example:
 ```json
 {"boards":[{"id":"1234567890","name":"Leads","state":"active"}]}
 ```
 
 ### `monday:list-items`
-Inputs: `boardId` (required), `limit` (optional, default 25, 1 to 500). Returns the first page of the board's items and a `cursor`.
+Inputs: `boardId` (required), `limit` (optional, default 25, 1 to 500). Returns the first page of the board's items and a `cursor`. Shortened example:
 ```json
 {"boards":[{"items_page":{"cursor":"MSw0NTY...","items":[
   {"id":"111","name":"New lead","state":"active","created_at":"2026-12-15T10:00:00Z","updated_at":"2026-12-15T10:00:00Z",
@@ -134,7 +136,8 @@ Errors are raised as `MONDAY:<TYPE>`. Messages contain only the HTTP status and,
 
 ## Versions
 
-- 0.1.1: current release.
+- 0.1.1: current release. Fixes a bug in 0.1.0 where a call could hang when the reply stalled halfway; a call is now limited to 60 seconds in total.
+- 0.1.0: do not use. Upgrade to 0.1.1.
 
 Support: https://greendolphin.ai/contact
 
