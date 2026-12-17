@@ -17,17 +17,17 @@ Page: [greendolphin.ai/plugins/mule-monday](https://greendolphin.ai/plugins/mule
 
 ## Install
 
-Download `mule-monday-connector-0.1.1-mule-plugin.jar` and `mule-monday-connector-0.1.1.pom` from the [release](https://github.com/green-dolphin-software/mule-monday-connector/releases/latest) (the client code is packed inside the jar):
+Download `mule-monday-connector-0.1.2-mule-plugin.jar` and `mule-monday-connector-0.1.2.pom` from the [release](https://github.com/green-dolphin-software/mule-monday-connector/releases/latest) (the client code is packed inside the jar):
 
 ```
-mvn install:install-file -Dfile=mule-monday-connector-0.1.1-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.1.pom -Dclassifier=mule-plugin -Dpackaging=jar
+mvn install:install-file -Dfile=mule-monday-connector-0.1.2-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.2.pom -Dclassifier=mule-plugin -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
   <groupId>ai.greendolphin.connectors</groupId>
   <artifactId>mule-monday-connector</artifactId>
-  <version>0.1.1</version>
+  <version>0.1.2</version>
   <classifier>mule-plugin</classifier>
 </dependency>
 ```
@@ -136,8 +136,9 @@ Errors are raised as `MONDAY:<TYPE>`. Messages contain only the HTTP status and,
 
 ## Versions
 
-- 0.1.1: current release. Fixes a bug in 0.1.0 where a call could hang when the reply stalled halfway; a call is now limited to 60 seconds in total.
-- 0.1.0: do not use. Upgrade to 0.1.1.
+- 0.1.2: current release. Our own icon now shows inside the connector file (Studio and the Mule tools), and the connector file carries full project details (description, MIT licence, authors, source link). No change to what the operations do.
+- 0.1.1: fixes a bug in 0.1.0 where a call could hang when the reply stalled halfway; a call is now limited to 60 seconds in total.
+- 0.1.0: do not use. Upgrade to 0.1.2.
 
 Support: https://greendolphin.ai/contact
 
