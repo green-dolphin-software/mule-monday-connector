@@ -59,6 +59,8 @@ mvn install:install-file -Dfile=mule-monday-connector-0.1.1-mule-plugin.jar -Dpo
 </dependency>
 ```
 
+**Page size:** `list-boards` returns at most 500 boards per call. A higher `limit` is cut down to 500 without an error, so keep asking for the next `page` until one comes back empty.
+
 **Time limit:** each call is limited to 60 seconds, including reading the reply, and then fails with `MONDAY:CONNECTIVITY`. A create, update, archive, delete or other mutation that times out may still have been made.
 
 The connector's parent is not in Maven Central: add `https://repository.mulesoft.org/releases/` as a repository and as a plugin repository in your Maven `settings.xml`.
