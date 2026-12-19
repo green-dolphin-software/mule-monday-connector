@@ -10,7 +10,7 @@ import org.mule.sdk.api.meta.JavaVersion;
 /** Monday for Mule 4, by Green Dolphin Software. */
 @JavaVersionSupport({JavaVersion.JAVA_17})
 @Xml(prefix = "monday")
-@Extension(name = "Monday")
+@Extension(name = "Green Dolphin connector for use with monday.com")
 @Configurations(MondayConfiguration.class)
 @ErrorTypes(MondayError.class)
 public class MondayExtension {

@@ -8,6 +8,8 @@ Compatible with Mule 4.
 
 by Green Dolphin Software
 
+This connector is independent of monday.com and MuleSoft and is not endorsed by either; monday.com is a trademark of monday.com Ltd.
+
 Page: [greendolphin.ai/plugins/mule-monday](https://greendolphin.ai/plugins/mule-monday)
 
 This connector is independent of monday.com and MuleSoft and is not endorsed by either. monday.com is a trademark of monday.com Ltd. MuleSoft is a trademark of Salesforce, Inc.
@@ -21,17 +23,17 @@ This connector is independent of monday.com and MuleSoft and is not endorsed by 
 
 ## Install
 
-Download `mule-monday-connector-0.1.2-mule-plugin.jar` and `mule-monday-connector-0.1.2.pom` from the [release](https://github.com/green-dolphin-software/mule-monday-connector/releases/latest) (the client code is packed inside the jar):
+Download `mule-monday-connector-0.1.3-mule-plugin.jar` and `mule-monday-connector-0.1.3.pom` from the [release](https://github.com/green-dolphin-software/mule-monday-connector/releases/latest) (the client code is packed inside the jar):
 
 ```
-mvn install:install-file -Dfile=mule-monday-connector-0.1.2-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.2.pom -Dclassifier=mule-plugin -Dpackaging=jar
+mvn install:install-file -Dfile=mule-monday-connector-0.1.3-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.3.pom -Dclassifier=mule-plugin -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
   <groupId>ai.greendolphin.connectors</groupId>
   <artifactId>mule-monday-connector</artifactId>
-  <version>0.1.2</version>
+  <version>0.1.3</version>
   <classifier>mule-plugin</classifier>
 </dependency>
 ```
@@ -140,7 +142,9 @@ Errors are raised as `MONDAY:<TYPE>`. Messages contain only the HTTP status and,
 
 ## Versions
 
-- 0.1.2: current release. Our own icon now shows inside the connector file (Studio and the Mule tools), and the connector file carries full project details (description, MIT licence, authors, source link). No change to what the operations do.
+- 0.1.3: current release (see Install). Display name is now "Green Dolphin connector for use with monday.com", as monday.com's trademark rules ask. Nothing else changes: same Maven coordinates, same `monday:` prefix, same operations and error codes.
+- 0.1.3: current release (see Install). Display name is now "Green Dolphin connector for use with monday.com".
+- 0.1.2: Our own icon now shows inside the connector file (Studio and the Mule tools), and the connector file carries full project details (description, MIT licence, authors, source link). No change to what the operations do.
 - 0.1.1: fixes a bug in 0.1.0 where a call could hang when the reply stalled halfway; a call is now limited to 60 seconds in total.
 - 0.1.0: do not use. Upgrade to 0.1.2.
 
