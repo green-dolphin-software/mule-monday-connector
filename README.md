@@ -1,10 +1,12 @@
-# monday.com for Mule 4
+# Green Dolphin connector for use with monday.com
 
 <img src="assets/icon.svg" alt="" width="96">
 
 A free Mule 4 connector module for the monday.com GraphQL API: boards, items, column values, updates and any other query.
 
 by Green Dolphin Software
+
+This connector is independent of monday.com and MuleSoft and is not endorsed by either; monday.com is a trademark of monday.com Ltd.
 
 Page: [greendolphin.ai/plugins/mule-monday](https://greendolphin.ai/plugins/mule-monday)
 
@@ -13,21 +15,21 @@ Page: [greendolphin.ai/plugins/mule-monday](https://greendolphin.ai/plugins/mule
 - **What it does:** reads and changes monday.com boards and items from a Mule flow, and runs any other GraphQL query or mutation.
 - **Who it is for:** Mule 4.6 or later (Java 17) developers who need to read or write monday.com data.
 - **What it needs:** a monday.com API token and network access to `https://api.monday.com/v2`.
-- **What it does not do:** it does not retry failed calls, does not page automatically, and has no operations for webhooks or board creation (use `monday:run-graphql` for those). File upload is not possible with this connector: monday.com's `add_file_to_column` needs a multipart request to its separate file address, and the connector only sends JSON to `v2`. Not affiliated with or endorsed by monday.com or MuleSoft. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
+- **What it does not do:** it does not retry failed calls, does not page automatically, and has no operations for webhooks or board creation (use `monday:run-graphql` for those). File upload is not possible with this connector: monday.com's `add_file_to_column` needs a multipart request to its separate file address, and the connector only sends JSON to `v2`. This connector is independent of monday.com and MuleSoft and is not endorsed by either; monday.com is a trademark of monday.com Ltd.. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
 
 ## Install
 
-Download `mule-monday-connector-0.1.2-mule-plugin.jar` and `mule-monday-connector-0.1.2.pom` from the [release](https://github.com/green-dolphin-software/mule-monday-connector/releases/latest) (the client code is packed inside the jar):
+Download `mule-monday-connector-0.1.3-mule-plugin.jar` and `mule-monday-connector-0.1.3.pom` from the [release](https://github.com/green-dolphin-software/mule-monday-connector/releases/latest) (the client code is packed inside the jar):
 
 ```
-mvn install:install-file -Dfile=mule-monday-connector-0.1.2-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.2.pom -Dclassifier=mule-plugin -Dpackaging=jar
+mvn install:install-file -Dfile=mule-monday-connector-0.1.3-mule-plugin.jar -DpomFile=mule-monday-connector-0.1.3.pom -Dclassifier=mule-plugin -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
   <groupId>ai.greendolphin.connectors</groupId>
   <artifactId>mule-monday-connector</artifactId>
-  <version>0.1.2</version>
+  <version>0.1.3</version>
   <classifier>mule-plugin</classifier>
 </dependency>
 ```
@@ -136,7 +138,8 @@ Errors are raised as `MONDAY:<TYPE>`. Messages contain only the HTTP status and,
 
 ## Versions
 
-- 0.1.2: current release. Our own icon now shows inside the connector file (Studio and the Mule tools), and the connector file carries full project details (description, MIT licence, authors, source link). No change to what the operations do.
+- 0.1.3: current release (see Install). Display name is now "Green Dolphin connector for use with monday.com", as monday.com's trademark rules ask. Nothing else changes: same Maven coordinates, same `monday:` prefix, same operations and error codes.
+- 0.1.2: Our own icon now shows inside the connector file (Studio and the Mule tools), and the connector file carries full project details (description, MIT licence, authors, source link). No change to what the operations do.
 - 0.1.1: fixes a bug in 0.1.0 where a call could hang when the reply stalled halfway; a call is now limited to 60 seconds in total.
 - 0.1.0: do not use. Upgrade to 0.1.2.
 
