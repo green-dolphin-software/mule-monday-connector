@@ -1,4 +1,4 @@
-# monday.com for Mule 4
+# Green Dolphin connector for use with monday.com
 
 <img src="assets/icon.svg" alt="" width="96">
 
@@ -13,7 +13,7 @@ Page: [greendolphin.ai/plugins/mule-monday](https://greendolphin.ai/plugins/mule
 - **What it does:** reads and changes monday.com boards and items from a Mule flow, and runs any other GraphQL query or mutation.
 - **Who it is for:** Mule 4.6 or later (Java 17) developers who need to read or write monday.com data.
 - **What it needs:** a monday.com API token and network access to `https://api.monday.com/v2`.
-- **What it does not do:** it does not retry failed calls, does not page automatically, and has no operations for webhooks or board creation (use `monday:run-graphql` for those). File upload is not possible with this connector: monday.com's `add_file_to_column` needs a multipart request to its separate file address, and the connector only sends JSON to `v2`. Not affiliated with or endorsed by monday.com or MuleSoft. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
+- **What it does not do:** it does not retry failed calls, does not page automatically, and has no operations for webhooks or board creation (use `monday:run-graphql` for those). File upload is not possible with this connector: monday.com's `add_file_to_column` needs a multipart request to its separate file address, and the connector only sends JSON to `v2`. This connector is independent of monday.com and MuleSoft and is not endorsed by either; monday.com is a trademark of monday.com Ltd.. When we searched Exchange for "monday" and "monday.com" by name on 2026-12-15, we found no connector.
 
 ## Install
 
