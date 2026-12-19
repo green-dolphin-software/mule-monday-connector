@@ -142,7 +142,6 @@ Errors are raised as `MONDAY:<TYPE>`. Messages contain only the HTTP status and,
 
 ## Versions
 
-- 0.1.3: current release (see Install). Display name is now "Green Dolphin connector for use with monday.com", as monday.com's trademark rules ask. Nothing else changes: same Maven coordinates, same `monday:` prefix, same operations and error codes.
 - 0.1.3: current release (see Install). Display name is now "Green Dolphin connector for use with monday.com".
 - 0.1.2: Our own icon now shows inside the connector file (Studio and the Mule tools), and the connector file carries full project details (description, MIT licence, authors, source link). No change to what the operations do.
 - 0.1.1: fixes a bug in 0.1.0 where a call could hang when the reply stalled halfway; a call is now limited to 60 seconds in total.
