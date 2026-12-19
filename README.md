@@ -4,9 +4,13 @@
 
 A free Mule 4 connector module for the monday.com GraphQL API: boards, items, column values, updates and any other query.
 
+Compatible with Mule 4.
+
 by Green Dolphin Software
 
 Page: [greendolphin.ai/plugins/mule-monday](https://greendolphin.ai/plugins/mule-monday)
+
+This connector is independent of monday.com and MuleSoft and is not endorsed by either. monday.com is a trademark of monday.com Ltd. MuleSoft is a trademark of Salesforce, Inc.
 
 ## Overview
 

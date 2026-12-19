@@ -1,4 +1,4 @@
-# SPEC - Green Dolphin connector for use with monday.com (Mule 4, by Green Dolphin Software)
+# SPEC - Green Dolphin connector for use with monday.com
 
 - API: GraphQL, `POST https://api.monday.com/v2`, API token in the `Authorization` header as is.
 - Tests: the live tests run against our own monday.com account and create and delete their own board.
